@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="Mobile-friendly chess variant with 1x anime powers labeled directly on every square." />
+  <title>Shonen Chess — Anime Power Chess</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">⚡</span>
+        <div class="brand-text">
+          <h1>Shonen Chess</h1>
+          <p class="subtitle">Standard chess + 1× anime powers on every square</p>
+        </div>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Game controls">
+        <button id="btnMode" class="tool-btn" title="Switch between 2 Players and vs Casual AI">
+          👥 2P
+        </button>
+        <button id="btnLabels" class="tool-btn active" title="Cycle Full Labels / Short Names / Icons Only">
+          🏷️ Full
+        </button>
+        <button id="btnFlip" class="tool-btn" title="Flip board orientation">
+          🔄 Flip
+        </button>
+        <button id="btnSound" class="tool-btn active" title="Toggle sound effects">
+          🔊 SFX
+        </button>
+        <button id="btnUndo" class="tool-btn" title="Undo last move">
+          ↩ Undo
+        </button>
+        <button id="btnRules" class="tool-btn accent" title="Open beginner-friendly quick rule card">
+          📖 Rules
+        </button>
+        <button id="btnDownload" class="tool-btn" title="Save game, download log, rules, or Android APK">
+          ⬇ Download
+        </button>
+        <button id="btnReset" class="tool-btn danger" title="Start a new game">
+          ✦ New
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-grid">
+      <!-- Board Stage -->
+      <section class="board-stage">
+        <div class="status-strip">
+          <div id="turnPill" class="turn-pill white-turn">
+            <span class="turn-dot"></span>
+            <span id="turnText">White to move</span>
+          </div>
+          <div id="alertBadge" class="alert-badge hidden"></div>
+          <div class="legend-inline">
+            <span class="leg-item"><span class="leg-dot normal"></span> Normal</span>
+            <span class="leg-item"><span class="leg-dot power"></span> Power (1×)</span>
+            <span class="leg-item"><span class="leg-dot infinity"></span> Infinity</span>
+          </div>
+        </div>
+
+        <div class="board-frame" id="boardFrame">
+          <div class="coords-row top" id="filesTop"></div>
+          <div class="board-middle">
+            <div class="coords-col" id="ranksLeft"></div>
+            <div class="board-wrap" id="boardWrap">
+              <div id="board" class="board" role="grid" aria-label="Shonen Chessboard"></div>
+              <div id="slideLayer" class="slide-layer" aria-hidden="true"></div>
+              <svg id="fxLayer" class="fx-layer" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div id="powerToast" class="power-toast hidden" aria-live="polite"></div>
+            </div>
+            <div class="coords-col" id="ranksRight"></div>
+          </div>
+          <div class="coords-row bottom" id="filesBottom"></div>
+        </div>
+
+        <p class="board-hint">
+          Tap any piece: <strong>green dots</strong> = normal moves (keeps power) · <strong>gold dots</strong> = anime power (1×).
+        </p>
+      </section>
+
+      <!-- Side HUD (desktop) / Tabbed Bottom Sheet (mobile) -->
+      <aside class="side-hud">
+        <div class="mobile-tabs" role="tablist" aria-label="Game details">
+          <button class="tab-btn active" data-tab="piece" role="tab" aria-selected="true">🎯 Piece</button>
+          <button class="tab-btn" data-tab="captured" role="tab" aria-selected="false">🏆 Captured</button>
+          <button class="tab-btn" data-tab="log" role="tab" aria-selected="false">📜 Log</button>
+        </div>
+
+        <!-- Selected Piece Card -->
+        <section class="panel piece-card mobile-panel active" data-panel="piece" id="selectedPanel">
+          <div class="panel-header">
+            <span>Selected Piece</span>
+            <span id="selCharge" class="charge-chip hidden">READY</span>
+          </div>
+          <div id="selectedBody" class="selected-empty">
+            Tap any piece on the board to see its full anime power, charge status, and 1-tap action button.
+          </div>
+        </section>
+
+        <!-- Captured Tray -->
+        <section class="panel captured-panel mobile-panel" data-panel="captured">
+          <div class="panel-header">
+            <span>Captured</span>
+          </div>
+          <div class="cap-row">
+            <span class="cap-label">White took:</span>
+            <div id="capByWhite" class="cap-list"></div>
+          </div>
+          <div class="cap-row">
+            <span class="cap-label">Black took:</span>
+            <div id="capByBlack" class="cap-list"></div>
+          </div>
+        </section>
+
+        <!-- Move Log -->
+        <section class="panel log-panel mobile-panel" data-panel="log">
+          <div class="panel-header">
+            <span>Battle Log</span>
+            <span id="moveCount" class="muted-small">Move 1</span>
+          </div>
+          <ol id="moveLog" class="move-log">
+            <li class="log-empty">No moves yet. White opens!</li>
+          </ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Promotion Modal -->
+  <div id="promoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Promote Pawn">
+    <div class="modal-card promo-card">
+      <h2>Promote Pawn</h2>
+      <p id="promoSubtitle" class="modal-sub">Choose your promoted piece (standard chess piece, no power).</p>
+      <div id="promoChoices" class="promo-choices"></div>
+    </div>
+  </div>
+
+  <!-- Rules Quick-Card Modal -->
+  <div id="rulesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Quick Rules">
+    <div class="modal-card rules-card">
+      <div class="modal-top">
+        <h2>Shonen Chess — Quick Rule Card</h2>
+        <button id="btnCloseRules" class="icon-close" aria-label="Close rules">✕</button>
+      </div>
+      <div class="rules-basics">
+        <div class="basic-chip">♟ <strong>Standard Chess Base</strong> — castling, en passant, promotion, check &amp; checkmate work normally.</div>
+        <div class="basic-chip">⚡ <strong>1× Charge Per Piece</strong> — normal moves never waste your power. Gold dots show power targets.</div>
+        <div class="basic-chip">⚖ <strong>Fair &amp; Balanced</strong> — no power can directly capture a King, and Gojo’s Infinity only lasts 1 round.</div>
+      </div>
+      <div id="rulesTableWrap" class="rules-table-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Download & Save Modal -->
+  <div id="downloadModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Download Options">
+    <div class="modal-card download-card">
+      <div class="modal-top">
+        <h2>⬇ Download &amp; Save</h2>
+        <button id="btnCloseDownload" class="icon-close" aria-label="Close download menu">✕</button>
+      </div>
+      <p class="modal-sub">Save your match, download the rule sheet, or grab the Android APK.</p>
+
+      <div class="dl-grid">
+        <button id="btnDlSave" class="dl-item">
+          <span class="dl-icon">💾</span>
+          <span class="dl-meta">
+            <strong>Save Match (.json)</strong>
+            <small>Backup board state &amp; resume anytime</small>
+          </span>
+        </button>
+
+        <button id="btnDlLoad" class="dl-item">
+          <span class="dl-icon">📂</span>
+          <span class="dl-meta">
+            <strong>Load Saved Match</strong>
+            <small>Open a previously saved .json file</small>
+          </span>
+        </button>
+        <input id="fileLoadSave" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="btnDlLog" class="dl-item">
+          <span class="dl-icon">📜</span>
+          <span class="dl-meta">
+            <strong>Battle Log (.txt)</strong>
+            <small>All moves &amp; anime power triggers</small>
+          </span>
+        </button>
+
+        <button id="btnDlRules" class="dl-item">
+          <span class="dl-icon">📖</span>
+          <span class="dl-meta">
+            <strong>Rule Sheet (.html)</strong>
+            <small>Printable guide for all 12 powers</small>
+          </span>
+        </button>
+
+        <button id="btnDlApk" class="dl-item dl-apk">
+          <span class="dl-icon">🤖</span>
+          <span class="dl-meta">
+            <strong>Android APK Guide / Link</strong>
+            <small id="apkSubText">Build via GitHub Actions or link hosted APK</small>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Over">
+    <div class="modal-card gameover-card">
+      <div id="gameOverIcon" class="go-icon">🏆</div>
+      <h2 id="gameOverTitle">Checkmate!</h2>
+      <p id="gameOverSub" class="modal-sub">White wins the match.</p>
+      <div class="go-actions">
+        <button id="btnGoUndo" class="tool-btn">↩ Undo Last</button>
+        <button id="btnGoNew" class="tool-btn accent">✦ Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="powers.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
